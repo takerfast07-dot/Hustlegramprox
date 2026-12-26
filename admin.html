@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>HustleGram v11 — Admin Panel (Interactive Preview)</title>
+<style>
+  :root{
+    --bg:#090d16;--panel:#111726;--panel-2:#171f33;--panel-3:#1f2942;
+    --indigo:#5c66f0;--line:rgba(148,163,184,.16);--fg:#f1f5f9;--muted:#94a3b8;
+    --ok:#10b981;--err:#ef4444;--amber:#f59e0b;--cyan:#38bdf8;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--fg);
+    font:14px/1.45 "Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  button,input,textarea,select{font-family:inherit}
+  .shell{max-width:560px;margin:0 auto;padding:calc(12px + var(--sat)) 12px calc(36px + var(--sab));display:flex;flex-direction:column;gap:14px}
+
+  /* Auth Gate */
+  .auth-card{
+    max-width:410px;margin:48px auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.5);
+  }
+  .setup-box{
+    background:rgba(92,102,240,.08);border:1px solid rgba(92,102,240,.35);
+    border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px;
+  }
+  .setup-title{font-size:13px;font-weight:800;color:#c7d2fe;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .auth-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+
+  /* Header */
+  .head-card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:12px;display:flex;flex-direction:column;gap:12px}
+  .head-top{display:flex;align-items:center;gap:10px}
+  .hg-box{
+    width:46px;height:46px;border-radius:14px;flex:0 0 auto;
+    background:linear-gradient(135deg,#4f46e5,#2563eb);
+    display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;
+  }
+  .head-title{font-weight:800;font-size:16px;line-height:1.15}
+  .head-sub{font-size:12px;color:var(--muted)}
+  .controls-hero{
+    margin-left:auto;background:var(--indigo);color:#fff;border:0;border-radius:14px;
+    padding:12px 16px;font-weight:800;font-size:13.5px;cursor:pointer;
+    box-shadow:0 10px 24px rgba(92,102,240,.32);
+  }
+
+  /* Pill Nav Strip */
+  .nav-pills{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .nav-pill{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:999px;padding:6px 11px;font-size:12px;font-weight:700;
+    cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+  }
+  .nav-pill.active{background:var(--indigo);border-color:transparent;color:#fff}
+  .pill-cnt{
+    background:rgba(255,255,255,.12);color:#e2e8f0;border-radius:999px;
+    padding:1px 7px;font-size:11px;font-weight:800;
+  }
+
+  /* Group Controls bar */
+  .section-title{font-size:16px;font-weight:800;margin:2px 2px 0}
+  .action-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{
+    background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:12px;padding:9px 14px;font-weight:700;font-size:13px;
+    cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  }
+  .btn.primary{background:var(--indigo);border-color:transparent;color:#fff}
+  .btn.lock{border-color:rgba(245,158,11,.65);color:#fbbf24;background:rgba(245,158,11,.12)}
+  .btn.ok{background:var(--ok);border-color:transparent;color:#052e16}
+  .btn.danger{border-color:rgba(239,68,68,.55);color:#fca5a5;background:rgba(239,68,68,.14)}
+  .btn.info{background:rgba(56,189,248,.16);color:#7dd3fc;border-color:rgba(56,189,248,.45)}
+  .btn.ghost{background:transparent;border-color:var(--line);color:var(--muted)}
+  .btn.sm{padding:6px 10px;font-size:11.5px;border-radius:9px}
+
+  /* 2x2 Stat Grid */
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat-card{
+    background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    padding:16px;display:flex;flex-direction:column;gap:4px;cursor:pointer;
+  }
+  .stat-cap{font-size:11.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+  .stat-num{font-size:28px;font-weight:900;line-height:1.1}
+  .stat-foot{font-size:12px;color:var(--muted)}
+  .stat-foot .ok{color:var(--ok);font-weight:700}
+  .stat-foot .err{color:#f87171;font-weight:700}
+
+  /* Panels */
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .field{display:flex;flex-direction:column;gap:5px}
+  .field label{font-size:11.5px;font-weight:800;letter-spacing:.05em;color:var(--muted);text-transform:uppercase}
+  .field input,.field textarea,.field select{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);
+    border-radius:12px;padding:10px 12px;outline:none;font-size:13.5px;
+  }
+  .field input:focus{border-color:var(--indigo)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid rgba(148,163,184,.1);min-width:0}
+  .row:last-child{border-bottom:0}
+  .row-main{min-width:0;flex:1}
+  .row-title{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row-actions{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+  .tag{font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;border:1px solid var(--line)}
+  .tag.ban{color:#fca5a5;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.15)}
+  .tag.mute{color:#fde68a;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.15)}
+
+  .toolbar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .badge-soft{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel-3);color:var(--cyan);border:1px solid var(--line)}
+  .audit-box{max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+  .audit-item{font-size:12px;padding:8px 10px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+  .sandbox-note{
+    background:rgba(245,158,11,.08);border:1px dashed rgba(245,158,11,.4);
+    border-radius:12px;padding:10px 12px;font-size:11.5px;color:#fcd34d;
+    display:flex;flex-direction:column;gap:8px;
+  }
+
+  .status-msg{font-size:12.5px;min-height:18px;font-weight:600}
+  .status-msg.err{color:#fca5a5}
+  .status-msg.ok{color:#6ee7b7}
+
+  /* Modal */
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(2,6,23,.74);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;padding:16px;z-index:300;
+  }
+  .modal-backdrop.open{display:flex}
+  .modal-card{
+    width:100%;max-width:410px;background:var(--panel);border:1px solid var(--line);
+    border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;
+    box-shadow:0 24px 60px rgba(0,0,0,.6);
+  }
+
+  /* Toast */
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel-3);border:1px solid var(--indigo);color:#fff;padding:9px 16px;border-radius:999px;font-weight:700;font-size:12.5px;display:none;z-index:400;white-space:nowrap}
+  .toast.show{display:block}
+</style>
+</head>
+<body>
+
+  <!-- AUTH GATE (NO default password text anywhere) -->
+  <div class="auth-card" id="adminAuthCard">
+    <div class="head-top">
+      <div class="hg-box">HG</div>
+      <div>
+        <div class="head-title">HustleGram</div>
+        <div class="head-sub">Admin Panel · Preview</div>
+      </div>
+    </div>
+
+    <!-- Shown ONLY when no hg_admin_pass_hash exists yet -->
+    <div class="setup-box" id="firstTimeSetupBox" style="display:none">
+      <div class="setup-title">
+        <span>First-Time Passcode Setup</span>
+        <span class="badge-soft">SHA-256</span>
+      </div>
+      <div class="head-sub">No admin passcode is configured yet. Create one once (minimum 6 characters).</div>
+      <div class="field">
+        <label for="setupPassInput">New Passcode</label>
+        <input id="setupPassInput" type="password" placeholder="Create passcode (min 6 chars)" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="setupConfirmInput">Confirm Passcode</label>
+        <input id="setupConfirmInput" type="password" placeholder="Confirm passcode" autocomplete="new-password" onkeydown="if(event.key==='Enter')createFirstTimePasscode()" />
+      </div>
+      <button class="btn primary" type="button" onclick="createFirstTimePasscode()">Set Admin Passcode</button>
+      <div class="status-msg" id="setupMsg"></div>
+    </div>
+
+    <!-- Shown when a passcode hash already exists (no unauthenticated overwrite allowed) -->
+    <div id="unlockFlowBox" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field">
+        <label for="adminPassInput">Admin Passcode</label>
+        <input id="adminPassInput" type="password" placeholder="Enter passcode" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlockAdmin()" />
+      </div>
+      <button class="btn primary" type="button" onclick="unlockAdmin()">Unlock Controls</button>
+      <div class="status-msg err" id="adminAuthMsg"></div>
+    </div>
+
+    <div class="auth-meta">
+      <span id="authStateLabel">Passcode lock active</span>
+      <span class="badge-soft" id="hashStatusBadge">Hash: Checking…</span>
+    </div>
+  </div>
+
+  <!-- ADMIN SHELL -->
+  <div class="shell" id="adminShell" style="display:none">
+    <header class="head-card">
+      <div class="head-top">
+        <div class="hg-box">HG</div>
+        <div>
+          <div class="head-title">HustleGram</div>
+          <div class="head-sub">Admin Panel · Preview Mode</div>
+        </div>
+        <button class="controls-hero" type="button" onclick="setSection('controls')">⚙ Controls</button>
+      </div>
+      <div class="nav-pills" id="adminNavPills">
+        <button class="nav-pill active" data-sec="controls">👥 Users <span class="pill-cnt" id="cntUsers">0</span></button>
+        <button class="nav-pill" data-sec="chat">💬 All Chats <span class="pill-cnt" id="cntChat">0</span></button>
+        <button class="nav-pill" data-sec="dms">✉️ DMs <span class="pill-cnt" id="cntDms">0</span></button>
+        <button class="nav-pill" data-sec="channels">📡 Channels <span class="pill-cnt" id="cntChs">0</span></button>
+        <button class="nav-pill" data-sec="statuses">🟢 Status <span class="pill-cnt" id="cntStats">0</span></button>
+        <button class="nav-pill" data-sec="bans">🚫 Bans & Mutes <span class="pill-cnt" id="cntBans">0</span></button>
+      </div>
+    </header>
+
+    <!-- GROUP CONTROLS -->
+    <div class="section-title">Group Controls</div>
+    <div class="action-bar">
+      <button class="btn" type="button" onclick="refreshAll()">↻ Refresh</button>
+      <button class="btn primary" id="btnSiteState" type="button" onclick="toggleSiteLock()">🔓 Open Site</button>
+      <button class="btn lock" id="btnLockAction" type="button" onclick="toggleSiteLock()">🔒 Lock</button>
+      <button class="btn info" type="button" onclick="openChangePasscodeModal()">🔑 Change Passcode</button>
+      <button class="btn danger" type="button" onclick="lockAdmin()" title="Lock Admin Panel">⏏</button>
+    </div>
+
+    <!-- 2x2 STAT CARDS -->
+    <div class="stat-grid">
+      <div class="stat-card" onclick="setSection('controls')">
+        <div class="stat-cap">MEMBERS</div>
+        <div class="stat-num" id="statMembers">0</div>
+        <div class="stat-foot" id="statMembersSub">0 banned · 0 muted</div>
+      </div>
+      <div class="stat-card" onclick="setSection('chat')">
+        <div class="stat-cap">MESSAGES</div>
+        <div class="stat-num" id="statMsgs">0</div>
+        <div class="stat-foot" id="statMsgsSub"><span class="ok">Open</span></div>
+      </div>
+      <div class="stat-card" onclick="setSection('channels')">
+        <div class="stat-cap">CHANNELS</div>
+        <div class="stat-num" id="statChs">0</div>
+        <div class="stat-foot" id="statChsSub"><span class="ok">Live</span></div>
+      </div>
+      <div class="stat-card" onclick="setSection('statuses')">
+        <div class="stat-cap">STATUS POSTS</div>
+        <div class="stat-num" id="statStats">0</div>
+        <div class="stat-foot" id="statStatsSub"><span class="ok">Public</span></div>
+      </div>
+    </div>
+
+    <!-- CONTROLS SECTION -->
+    <section class="sec-panel" id="sec-controls">
+      <div class="card">
+        <strong style="font-size:15px">Group Chat Controls</strong>
+        <div class="row">
+          <div class="row-main">
+            <div class="row-title">Lock Group Chat</div>
+            <div class="row-sub">Mute regular users in main chat</div>
+          </div>
+          <button class="btn lock sm" id="btnChatLock" type="button" onclick="toggleChatLock()">🔒 Lock Chat</button>
+        </div>
+        <div class="field">
+          <label for="pinNoticeInput">PINNED NOTICE</label>
+          <div style="display:flex;gap:8px">
+            <input id="pinNoticeInput" placeholder="Pinned notice banner..." />
+            <button class="btn primary sm" type="button" onclick="savePinNotice()">📌 Save</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inline Change Admin Passcode Form -->
+      <div class="card" style="margin-top:10px">
+        <strong style="font-size:15px">🔑 Change Admin Passcode</strong>
+        <div class="row-sub">Requires your current passcode verified against the stored SHA-256 hash.</div>
+        <div class="field">
+          <label for="inlineCurrentPass">Current Passcode</label>
+          <input id="inlineCurrentPass" type="password" placeholder="Enter current passcode" autocomplete="current-password" />
+        </div>
+        <div class="field">
+          <label for="inlineNewPass">New Passcode (min 6 chars)</label>
+          <input id="inlineNewPass" type="password" placeholder="Enter new passcode" autocomplete="new-password" />
+        </div>
+        <div class="field">
+          <label for="inlineConfirmPass">Confirm New Passcode</label>
+          <input id="inlineConfirmPass" type="password" placeholder="Confirm new passcode" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitInlinePasscodeChange()" />
+        </div>
+        <div class="action-bar">
+          <button class="btn primary sm" type="button" onclick="submitInlinePasscodeChange()">Update Passcode</button>
+        </div>
+        <div class="status-msg" id="inlinePassMsg"></div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <strong>👥 Users & Moderation</strong>
+          <input id="userSearch" placeholder="Search @handle..." oninput="renderUsers()" style="max-width:190px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 11px" />
+        </div>
+        <div id="usersList"></div>
+      </div>
+
+      <div class="card" style="margin-top:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <strong>🛡 Quick Ops & Audit Log</strong>
+          <div class="toolbar-row">
+            <button class="btn info sm" type="button" onclick="exportAdminSnapshot()">⬇ Export JSON</button>
+            <button class="btn ghost sm" type="button" onclick="clearAuditLog()">Clear Log</button>
+            <button class="btn ghost sm" type="button" onclick="resetPreviewMockData()">Reset Mock Data</button>
+          </div>
+        </div>
+        <div class="toolbar-row">
+          <span class="badge-soft" id="opsSyncBadge">Sync: Preview</span>
+          <span class="badge-soft" id="opsDmMsgBadge">DM Msgs: 0</span>
+          <span class="badge-soft" id="opsDropBadge">Drops: 0</span>
+        </div>
+        <div class="audit-box" id="adminAuditList"></div>
+
+        <div class="sandbox-note">
+          <div>
+            <strong>Sandbox Only:</strong> Resetting the local passcode hash is for local preview testing only. Production deployments should enforce authentication and authorization with Supabase Auth + Row Level Security (RLS).
+          </div>
+          <div>
+            <button class="btn lock sm" type="button" onclick="resetDemoLockSandbox()">Reset Demo Lock (Sandbox Only)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAT SECTION -->
+    <section class="sec-panel" id="sec-chat" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>💬 Chat Messages</strong>
+          <button class="btn danger sm" type="button" onclick="clearChat()">🗑 Clear All</button>
+        </div>
+        <div id="chatList"></div>
+      </div>
+    </section>
+
+    <!-- DM SECTION -->
+    <section class="sec-panel" id="sec-dms" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>✉️ DM Threads</strong>
+          <button class="btn danger sm" type="button" onclick="clearAllDms()">🗑 Clear All DMs</button>
+        </div>
+        <div id="dmList"></div>
+      </div>
+    </section>
+
+    <!-- CHANNEL SECTION -->
+    <section class="sec-panel" id="sec-channels" style="display:none">
+      <div class="card">
+        <strong>📡 Channels</strong>
+        <div id="channelList"></div>
+      </div>
+      <div class="card" style="margin-top:10px">
+        <strong>📝 Channel Messages (Drops)</strong>
+        <div id="dropList"></div>
+      </div>
+    </section>
+
+    <!-- STATUS SECTION -->
+    <section class="sec-panel" id="sec-statuses" style="display:none">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>🟢 Status Updates</strong>
+          <button class="btn danger sm" type="button" onclick="clearStatuses()">🗑 Clear All</button>
+        </div>
+        <div id="statusList"></div>
+      </div>
+    </section>
+
+    <!-- BANS & MUTES SECTION -->
+    <section class="sec-panel" id="sec-bans" style="display:none">
+      <div class="card">
+        <strong>🚫 Ban / Mute Anyone</strong>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <input id="targetHandleInput" placeholder="@handle or channel:handle" style="flex:1;min-width:180px;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:10px;padding:8px 12px" />
+          <button class="btn danger sm" type="button" onclick="banTarget()">🚫 Ban</button>
+          <button class="btn lock sm" type="button" onclick="muteTarget()">🔇 Mute</button>
+        </div>
+        <div id="bansList"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- CHANGE PASSCODE MODAL -->
+  <div class="modal-backdrop" id="changePasscodeModal" role="dialog" aria-modal="true" aria-labelledby="changePasscodeTitle">
+    <div class="modal-card">
+      <div class="head-top">
+        <div class="hg-box">🔑</div>
+        <div>
+          <div class="head-title" id="changePasscodeTitle">Change Admin Passcode</div>
+          <div class="head-sub">Current passcode required · SHA-256</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="modalCurrentPass">Current Passcode</label>
+        <input id="modalCurrentPass" type="password" placeholder="Enter current passcode" autocomplete="current-password" />
+      </div>
+      <div class="field">
+        <label for="modalNewPass">New Passcode (min 6 chars)</label>
+        <input id="modalNewPass" type="password" placeholder="Enter new passcode" autocomplete="new-password" />
+      </div>
+      <div class="field">
+        <label for="modalConfirmPass">Confirm New Passcode</label>
+        <input id="modalConfirmPass" type="password" placeholder="Confirm new passcode" autocomplete="new-password" onkeydown="if(event.key==='Enter')submitModalPasscodeChange()" />
+      </div>
+
+      <div class="status-msg" id="modalPassMsg"></div>
+
+      <div class="action-bar" style="justify-content:flex-end">
+        <button class="btn ghost sm" type="button" onclick="closeChangePasscodeModal()">Cancel</button>
+        <button class="btn primary sm" type="button" onclick="submitModalPasscodeChange()">Save New Passcode</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch { return f; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const normHandle = h => { h = (h||'').trim().toLowerCase(); if(!h) return ''; return h.startsWith('@') ? h : '@'+h; };
+
+  const HASH_KEY = 'hg_admin_pass_hash';
+  const SESSION_KEY = 'hg_preview_admin_ok';
+  const AUDIT_KEY = 'hg_admin_preview_audit';
+  const PREVIEW_SEED_KEY = 'hg_preview_seeded_v1';
+
+  function toast(m){
+    const t = $('toast');
+    t.textContent = m;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  async function sha256Hex(str){
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  function getStoredHash(){
+    return (localStorage.getItem(HASH_KEY) || '').trim();
+  }
+
+  function syncAuthGateUI(){
+    const hasHash = Boolean(getStoredHash());
+    $('firstTimeSetupBox').style.display = hasHash ? 'none' : 'flex';
+    $('unlockFlowBox').style.display = hasHash ? 'flex' : 'none';
+    $('authStateLabel').textContent = hasHash ? 'Passcode lock active' : 'Setup required before first unlock';
+    $('hashStatusBadge').textContent = hasHash ? `Hash: ${getStoredHash().slice(0, 8)}…` : 'Hash: None';
+  }
+
+  async function createFirstTimePasscode(){
+    const msg = $('setupMsg');
+    msg.className = 'status-msg err';
+    msg.textContent = '';
+
+    // Strict guard: never allow unauthenticated overwrite once a hash exists
+    if (getStoredHash()){
+      msg.textContent = 'A passcode already exists. Unlock to change it.';
+      syncAuthGateUI();
+      return;
+    }
+
+    const p1 = ($('setupPassInput').value || '').trim();
+    const p2 = ($('setupConfirmInput').value || '').trim();
+    if (p1.length < 6){
+      msg.textContent = 'Passcode must be at least 6 characters.';
+      return;
+    }
+    if (p1 !== p2){
+      msg.textContent = 'Passcodes do not match.';
+      return;
+    }
+
+    const hex = await sha256Hex(p1);
+    localStorage.setItem(HASH_KEY, hex);
+    $('setupPassInput').value = '';
+    $('setupConfirmInput').value = '';
+    sessionStorage.setItem(SESSION_KEY, '1');
+    seedMockDataIfNeeded(false);
+    pushAudit('Initialized first-time SHA-256 admin passcode');
+    syncAuthGateUI();
+    $('adminAuthCard').style.display = 'none';
+    $('adminShell').style.display = 'flex';
+    toast('Admin passcode set');
+    refreshAll();
+  }
+
+  async function unlockAdmin(){
+    const msg = $('adminAuthMsg');
+    msg.className = 'status-msg err';
+    msg.textContent = '';
+
+    const storedHash = getStoredHash();
+    if (!storedHash){
+      syncAuthGateUI();
+      msg.textContent = 'No passcode configured yet. Complete First-Time Passcode Setup.';
+      return;
+    }
+
+    const pass = ($('adminPassInput').value || '').trim();
+    if (!pass){
+      msg.textContent = 'Enter your admin passcode.';
+      return;
+    }
+
+    const enteredHash = await sha256Hex(pass);
+    if (enteredHash !== storedHash){
+      pushAudit('Failed admin unlock attempt');
+      msg.textContent = 'Invalid admin passcode.';
+      return;
+    }
+
+    $('adminPassInput').value = '';
+    sessionStorage.setItem(SESSION_KEY, '1');
+    seedMockDataIfNeeded(false);
+    $('adminAuthCard').style.display = 'none';
+    $('adminShell').style.display = 'flex';
+    pushAudit('Unlocked admin panel');
+    refreshAll();
+  }
+
+  function lockAdmin(){
+    sessionStorage.removeItem(SESSION_KEY);
+    $('adminShell').style.display = 'none';
+    $('adminAuthCard').style.display = 'flex';
+    $('adminPassInput').value = '';
+    $('adminAuthMsg').textContent = '';
+    syncAuthGateUI();
+  }
+
+  async function changeAdminPasscode(currentPass, newPass, confirmPass, msgEl){
+    msgEl.className = 'status-msg err';
+    msgEl.textContent = '';
+
+    if (sessionStorage.getItem(SESSION_KEY) !== '1'){
+      msgEl.textContent = 'Authentication required to change passcode.';
+      return false;
+    }
+
+    const storedHash = getStoredHash();
+    if (!storedHash){
+      msgEl.textContent = 'No existing passcode hash found.';
+      return false;
+    }
+
+    const cur = (currentPass || '').trim();
+    const nxt = (newPass || '').trim();
+    const cfm = (confirmPass || '').trim();
+
+    if (!cur){
+      pushAudit('Failed passcode change attempt');
+      msgEl.textContent = 'Current passcode is required.';
+      return false;
+    }
+
+    const curHash = await sha256Hex(cur);
+    if (curHash !== storedHash){
+      pushAudit('Failed passcode change attempt');
+      msgEl.textContent = 'Current passcode is incorrect.';
+      return false;
+    }
+
+    if (nxt.length < 6){
+      msgEl.textContent = 'New passcode must be at least 6 characters.';
+      return false;
+    }
+
+    if (nxt !== cfm){
+      msgEl.textContent = 'New passcodes do not match.';
+      return false;
+    }
+
+    const newHash = await sha256Hex(nxt);
+    localStorage.setItem(HASH_KEY, newHash);
+    syncAuthGateUI();
+    pushAudit('Changed admin passcode');
+    msgEl.className = 'status-msg ok';
+    msgEl.textContent = 'Admin passcode updated (SHA-256 hash saved).';
+    toast('Admin passcode changed');
+    return true;
+  }
+
+  async function submitInlinePasscodeChange(){
+    const ok = await changeAdminPasscode(
+      $('inlineCurrentPass').value,
+      $('inlineNewPass').value,
+      $('inlineConfirmPass').value,
+      $('inlinePassMsg')
+    );
+    if (ok){
+      $('inlineCurrentPass').value = '';
+      $('inlineNewPass').value = '';
+      $('inlineConfirmPass').value = '';
+    }
+  }
+
+  function openChangePasscodeModal(){
+    $('modalCurrentPass').value = '';
+    $('modalNewPass').value = '';
+    $('modalConfirmPass').value = '';
+    $('modalPassMsg').className = 'status-msg';
+    $('modalPassMsg').textContent = '';
+    $('changePasscodeModal').classList.add('open');
+    $('modalCurrentPass').focus();
+  }
+  function closeChangePasscodeModal(){
+    $('changePasscodeModal').classList.remove('open');
+  }
+  async function submitModalPasscodeChange(){
+    const ok = await changeAdminPasscode(
+      $('modalCurrentPass').value,
+      $('modalNewPass').value,
+      $('modalConfirmPass').value,
+      $('modalPassMsg')
+    );
+    if (ok){
+      setTimeout(closeChangePasscodeModal, 650);
+    }
+  }
+
+  function resetDemoLockSandbox(){
+    localStorage.removeItem(HASH_KEY);
+    sessionStorage.removeItem(SESSION_KEY);
+    pushAudit('Reset demo lock (sandbox only)');
+    toast('Demo lock reset — setup required');
+    $('adminShell').style.display = 'none';
+    $('adminAuthCard').style.display = 'flex';
+    $('setupMsg').textContent = '';
+    $('adminAuthMsg').textContent = '';
+    syncAuthGateUI();
+  }
+
+  function seedMockDataIfNeeded(force = false){
+    if (!force && localStorage.getItem(PREVIEW_SEED_KEY) === '1') return;
+
+    save('hg_accounts', [
+      { name: 'Admin', handle: '@admin', email: 'admin@hustlegram.local' },
+      { name: 'Tunde Ade', handle: '@tunde', email: 'tunde@example.com' },
+      { name: 'Amaka Obi', handle: '@amaka', email: 'amaka@example.com' },
+      { name: 'Kofi Mensah', handle: '@kofi', email: 'kofi@example.com' }
+    ]);
+    save('hg_banned', ['@kofi']);
+    save('hg_muted', ['@amaka']);
+    save('hg_banned_channels', []);
+    save('hg_muted_channels', ['ch_2']);
+    save('hg_site_locked', false);
+    save('hg_chat_locked', false);
+    save('hg_pin_notice', 'Welcome to HustleGram v11 — Preview Mode');
+    save('hg_msgs', [
+      { id: 'm1', author: 'Tunde Ade', handle: '@tunde', time: '10:14 AM', text: 'Morning builders! Shipped the landing page.' },
+      { id: 'm2', author: 'Amaka Obi', handle: '@amaka', time: '10:19 AM', text: 'Testing the new sticker pack.' },
+      { id: 'm3', author: 'Admin', handle: '@admin', time: '10:25 AM', text: 'Reminder: keep DMs respectful.' }
+    ]);
+    save('hg_dms_v9', {
+      '@tunde': [
+        { text: 'Can you pin the roadmap?', time: '09:40 AM' },
+        { text: 'Done, check the notice bar.', time: '09:42 AM' }
+      ],
+      '@amaka': [
+        { text: 'Quick question about channel invites.', time: '11:02 AM' }
+      ]
+    });
+    save('hg_chs_v9', [
+      { id: 'ch_1', name: 'Hustle Drops', handle: 'hustledrops', owner: '@admin', subscribers: 412 },
+      { id: 'ch_2', name: 'Design Critique', handle: 'designroom', owner: '@amaka', subscribers: 128 }
+    ]);
+    save('hg_drops_v9', [
+      { id: 'd1', channel_id: 'ch_1', banner: 'Release v11', time: 'Yesterday', body: 'New admin moderation controls live.' },
+      { id: 'd2', channel_id: 'ch_2', banner: 'UI Poll', time: 'Today', body: 'Dark slate vs midnight indigo.' }
+    ]);
+    save('hg_statuses_v9', [
+      { id: 's1', name: 'Tunde Ade', handle: '@tunde', type: 'text', caption: 'Coding on mobile', time: '12m ago' },
+      { id: 's2', name: 'Admin', handle: '@admin', type: 'image', sticker: '🚀', caption: 'Preview ready', time: '4m ago' }
+    ]);
+    localStorage.setItem(PREVIEW_SEED_KEY, '1');
+  }
+
+  function resetPreviewMockData(){
+    seedMockDataIfNeeded(true);
+    pushAudit('Reset preview mock dataset');
+    toast('Mock data reset');
+    refreshAll();
+  }
+
+  function getAudit(){
+    try { return JSON.parse(localStorage.getItem(AUDIT_KEY) || '[]'); }
+    catch { return []; }
+  }
+  function pushAudit(action){
+    const list = getAudit();
+    list.unshift({ time: new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), action });
+    localStorage.setItem(AUDIT_KEY, JSON.stringify(list.slice(0, 50)));
+    renderAudit();
+  }
+  function renderAudit(){
+    const box = $('adminAuditList');
+    if (!box) return;
+    const list = getAudit();
+    box.innerHTML = list.length
+      ? list.map(it => `<div class="audit-item"><span>${esc(it.action)}</span><span style="color:var(--muted);flex-shrink:0">${esc(it.time)}</span></div>`).join('')
+      : '<div class="row-sub">No admin actions recorded yet.</div>';
+  }
+  window.clearAuditLog = function(){
+    localStorage.removeItem(AUDIT_KEY);
+    renderAudit();
+    toast('Audit log cleared');
+  };
+  window.exportAdminSnapshot = function(){
+    const keys = [
+      'hg_accounts','hg_banned','hg_muted','hg_banned_channels','hg_muted_channels',
+      'hg_site_locked','hg_chat_locked','hg_pin_notice','hg_msgs','hg_dms_v9',
+      'hg_chs_v9','hg_drops_v9','hg_statuses_v9',HASH_KEY
+    ];
+    const snap = { exportedAt: new Date().toISOString(), data: {} };
+    keys.forEach(k => { snap.data[k] = load(k, null); });
+    const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'hustlegram-preview-snapshot.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    pushAudit('Exported preview JSON snapshot');
+    toast('Snapshot exported');
+  };
+
+  let section = 'controls';
+  let data = {};
+
+  function setSection(sec){
+    section = sec;
+    document.querySelectorAll('#adminNavPills .nav-pill').forEach(b => b.classList.toggle('active', b.dataset.sec === sec));
+    document.querySelectorAll('.sec-panel').forEach(p => p.style.display = (p.id === 'sec-' + sec) ? 'block' : 'none');
+    refreshAll();
+  }
+  $('adminNavPills').addEventListener('click', e => {
+    const b = e.target.closest('.nav-pill'); if (!b) return;
+    setSection(b.dataset.sec);
+  });
+
+  function readAll(){
+    return {
+      accounts: load('hg_accounts', []),
+      banned: new Set(load('hg_banned', [])),
+      muted: new Set(load('hg_muted', [])),
+      bannedChannels: new Set(load('hg_banned_channels', [])),
+      mutedChannels: new Set(load('hg_muted_channels', [])),
+      siteLocked: !!load('hg_site_locked', false),
+      chatLocked: !!load('hg_chat_locked', false),
+      pinNotice: load('hg_pin_notice', 'Welcome to HustleGram!'),
+      messages: load('hg_msgs', []),
+      dms: load('hg_dms_v9', {}),
+      channels: load('hg_chs_v9', []),
+      drops: load('hg_drops_v9', []),
+      statuses: load('hg_statuses_v9', [])
+    };
+  }
+
+  function refreshAll(){
+    seedMockDataIfNeeded(false);
+    data = readAll();
+    const dmCount = Object.keys(data.dms || {}).length;
+    const dmMsgsTotal = Object.values(data.dms || {}).reduce((acc, arr) => acc + (Array.isArray(arr) ? arr.length : 0), 0);
+
+    $('cntUsers').textContent = String(data.accounts.length);
+    $('cntChat').textContent = String(data.messages.length);
+    $('cntDms').textContent = String(dmCount);
+    $('cntChs').textContent = String(data.channels.length);
+    $('cntStats').textContent = String(data.statuses.length);
+    $('cntBans').textContent = String(data.banned.size + data.muted.size + data.bannedChannels.size + data.mutedChannels.size);
+
+    $('statMembers').textContent = String(data.accounts.length);
+    $('statMembersSub').textContent = `${data.banned.size} banned · ${data.muted.size} muted`;
+    $('statMsgs').textContent = String(data.messages.length);
+    $('statMsgsSub').innerHTML = data.chatLocked ? '<span class="err">Locked</span>' : '<span class="ok">Open</span>';
+    $('statChs').textContent = String(data.channels.length);
+    $('statChsSub').innerHTML = data.bannedChannels.size ? `<span class="err">${data.bannedChannels.size} banned</span>` : '<span class="ok">Live</span>';
+    $('statStats').textContent = String(data.statuses.length);
+
+    $('btnSiteState').textContent = data.siteLocked ? '🔒 Site Locked' : '🔓 Open Site';
+    $('btnLockAction').textContent = data.siteLocked ? '🔓 Unlock' : '🔒 Lock';
+    $('btnChatLock').textContent = data.chatLocked ? '🔓 Unlock Chat' : '🔒 Lock Chat';
+    $('pinNoticeInput').value = data.pinNotice;
+
+    $('opsDmMsgBadge').textContent = `DM Msgs: ${dmMsgsTotal}`;
+    $('opsDropBadge').textContent = `Drops: ${data.drops.length}`;
+    $('opsSyncBadge').textContent = navigator.onLine ? 'Sync: Preview Online' : 'Sync: Offline';
+
+    renderUsers();
+    renderChat();
+    renderDms();
+    renderChannels();
+    renderStatuses();
+    renderBans();
+    renderAudit();
+  }
+
+  window.toggleSiteLock = () => {
+    const next = !load('hg_site_locked', false);
+    save('hg_site_locked', next);
+    pushAudit(next ? 'Locked site' : 'Opened site');
+    toast(next ? 'Site locked' : 'Site opened');
+    refreshAll();
+  };
+  window.toggleChatLock = () => {
+    const next = !load('hg_chat_locked', false);
+    save('hg_chat_locked', next);
+    pushAudit(next ? 'Locked group chat' : 'Unlocked group chat');
+    toast(next ? 'Chat locked' : 'Chat unlocked');
+    refreshAll();
+  };
+  window.savePinNotice = () => {
+    const v = ($('pinNoticeInput').value || '').trim() || 'Welcome to HustleGram!';
+    save('hg_pin_notice', v);
+    pushAudit('Updated pinned notice');
+    toast('Pinned notice updated');
+  };
+
+  function renderUsers(){
+    const q = ($('userSearch').value || '').trim().toLowerCase();
+    const list = data.accounts.filter(a => !q || (a.name||'').toLowerCase().includes(q) || (a.handle||'').toLowerCase().includes(q));
+    $('usersList').innerHTML = list.map(a => {
+      const isBan = data.banned.has(a.handle);
+      const isMute = data.muted.has(a.handle);
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(a.name)} <span style="color:var(--muted);font-weight:500">${esc(a.handle)}</span> ${isBan?'<span class="tag ban">BANNED</span>':''} ${isMute?'<span class="tag mute">MUTED</span>':''}</div>
+          <div class="row-sub">${esc(a.email)}</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn lock sm" type="button" onclick="toggleMuteUser('${esc(a.handle)}')">${isMute?'🔊':'🔇'}</button>
+          <button class="btn danger sm" type="button" onclick="toggleBanUser('${esc(a.handle)}')">${isBan?'Unban':'🚫'}</button>
+          ${a.handle!=='@admin'?`<button class="btn danger sm" type="button" onclick="removeUser('${esc(a.handle)}')">🗑</button>`:''}
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No users.</div>';
+  }
+  window.toggleBanUser = h => {
+    const s = new Set(load('hg_banned', []));
+    if (s.has(h)) { s.delete(h); pushAudit('Unbanned '+h); toast('Unbanned '+h); }
+    else { s.add(h); pushAudit('Banned '+h); toast('Banned '+h); }
+    save('hg_banned', [...s]); refreshAll();
+  };
+  window.toggleMuteUser = h => {
+    const s = new Set(load('hg_muted', []));
+    if (s.has(h)) { s.delete(h); pushAudit('Unmuted '+h); toast('Unmuted '+h); }
+    else { s.add(h); pushAudit('Muted '+h); toast('Muted '+h); }
+    save('hg_muted', [...s]); refreshAll();
+  };
+  window.removeUser = h => {
+    if (h==='@admin') return;
+    save('hg_accounts', load('hg_accounts', []).filter(a => a.handle !== h));
+    save('hg_msgs', load('hg_msgs', []).filter(m => m.handle !== h));
+    save('hg_statuses_v9', load('hg_statuses_v9', []).filter(s => s.handle !== h));
+    pushAudit('Removed user '+h); toast('Removed '+h); refreshAll();
+  };
+
+  function renderChat(){
+    $('chatList').innerHTML = data.messages.slice().reverse().map(m => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(m.author||'User')} <span style="color:var(--muted);font-weight:500">${esc(m.handle||'')} · ${esc(m.time||'')}</span></div>
+          <div class="row-sub">${esc(m.text || '[Media]')}</div>
+        </div>
+        <div class="row-actions">
+          ${m.handle && m.handle!=='@admin'?`<button class="btn lock sm" type="button" onclick="removeUser('${esc(m.handle)}')" title="Remove user">👤✕</button>`:''}
+          <button class="btn danger sm" type="button" onclick="delChatMsg('${esc(m.id)}')" title="Delete message">🗑</button>
+        </div>
+      </div>`).join('') || '<div class="row-sub">No chat messages.</div>';
+  }
+  window.delChatMsg = id => { save('hg_msgs', load('hg_msgs', []).filter(m=>m.id!==id)); pushAudit('Deleted chat message'); toast('Message deleted'); refreshAll(); };
+  window.clearChat = () => { save('hg_msgs', []); pushAudit('Cleared all chat messages'); toast('Chat cleared'); refreshAll(); };
+
+  function renderDms(){
+    const peers = Object.keys(data.dms || {});
+    $('dmList').innerHTML = peers.map(peer => {
+      const list = data.dms[peer] || [];
+      const last = list[list.length-1];
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(peer)} <span style="color:var(--muted);font-weight:500">(${list.length} msgs)</span></div>
+          <div class="row-sub">${esc(last?.text || 'Empty thread')}</div>
+        </div>
+        <div class="row-actions">
+          ${list.length?`<button class="btn lock sm" type="button" onclick="delLastDmMsg('${esc(peer)}')">✉✕</button>`:''}
+          <button class="btn danger sm" type="button" onclick="delDmThread('${esc(peer)}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No DM threads.</div>';
+  }
+  window.delLastDmMsg = peer => {
+    const dms = load('hg_dms_v9', {});
+    if (Array.isArray(dms[peer]) && dms[peer].length) dms[peer].pop();
+    save('hg_dms_v9', dms); pushAudit('Deleted last DM with '+peer); toast('DM message deleted'); refreshAll();
+  };
+  window.delDmThread = peer => {
+    const dms = load('hg_dms_v9', {});
+    delete dms[peer];
+    save('hg_dms_v9', dms); pushAudit('Deleted DM thread '+peer); toast('DM chat deleted'); refreshAll();
+  };
+  window.clearAllDms = () => { save('hg_dms_v9', {}); pushAudit('Cleared all DMs'); toast('All DMs cleared'); refreshAll(); };
+
+  function renderChannels(){
+    $('channelList').innerHTML = data.channels.map(c => {
+      const isBan = data.bannedChannels.has(c.id);
+      const isMute = data.mutedChannels.has(c.id);
+      return `<div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(c.name)} <span style="color:var(--muted);font-weight:500">@${esc(c.handle)}</span> ${isBan?'<span class="tag ban">BANNED</span>':''} ${isMute?'<span class="tag mute">MUTED</span>':''}</div>
+          <div class="row-sub">Owner: ${esc(c.owner||'@admin')} · ${c.subscribers||0} subs</div>
+        </div>
+        <div class="row-actions">
+          <button class="btn lock sm" type="button" onclick="toggleMuteCh('${esc(c.id)}')">${isMute?'🔊':'🔇'}</button>
+          <button class="btn danger sm" type="button" onclick="toggleBanCh('${esc(c.id)}')">${isBan?'Unban':'🚫'}</button>
+          <button class="btn danger sm" type="button" onclick="delCh('${esc(c.id)}')">🗑</button>
+        </div>
+      </div>`;
+    }).join('') || '<div class="row-sub">No channels.</div>';
+
+    $('dropList').innerHTML = data.drops.slice().reverse().map(d => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(d.banner||'Drop')} <span style="color:var(--muted);font-weight:500">${esc(d.time||'')}</span></div>
+          <div class="row-sub">${esc(d.body || '[Media]')}</div>
+        </div>
+        <button class="btn danger sm" type="button" onclick="delDrop('${esc(d.id)}')">🗑</button>
+      </div>`).join('') || '<div class="row-sub">No channel messages.</div>';
+  }
+  window.toggleBanCh = id => {
+    const s = new Set(load('hg_banned_channels', []));
+    if (s.has(id)) { s.delete(id); pushAudit('Unbanned channel '+id); toast('Channel unbanned'); }
+    else { s.add(id); pushAudit('Banned channel '+id); toast('Channel banned'); }
+    save('hg_banned_channels', [...s]); refreshAll();
+  };
+  window.toggleMuteCh = id => {
+    const s = new Set(load('hg_muted_channels', []));
+    if (s.has(id)) { s.delete(id); pushAudit('Unmuted channel '+id); toast('Channel unmuted'); }
+    else { s.add(id); pushAudit('Muted channel '+id); toast('Channel muted'); }
+    save('hg_muted_channels', [...s]); refreshAll();
+  };
+  window.delCh = id => {
+    save('hg_chs_v9', load('hg_chs_v9', []).filter(c=>c.id!==id));
+    save('hg_drops_v9', load('hg_drops_v9', []).filter(d=>d.channel_id!==id));
+    pushAudit('Deleted channel '+id); toast('Channel deleted'); refreshAll();
+  };
+  window.delDrop = id => { save('hg_drops_v9', load('hg_drops_v9', []).filter(d=>d.id!==id)); pushAudit('Deleted drop '+id); toast('Channel message deleted'); refreshAll(); };
+
+  function renderStatuses(){
+    $('statusList').innerHTML = data.statuses.map(s => `
+      <div class="row">
+        <div class="row-main">
+          <div class="row-title">${esc(s.name)} <span style="color:var(--muted);font-weight:500">${esc(s.handle)} · ${esc(s.time||'')}</span></div>
+          <div class="row-sub">${esc((s.type||'text').toUpperCase())} ${s.sticker?'· '+s.sticker:''} ${s.caption?'· '+s.caption:''}</div>
+        </div>
+        <button class="btn danger sm" type="button" onclick="delStatus('${esc(s.id)}')">🗑</button>
+      </div>`).join('') || '<div class="row-sub">No active statuses.</div>';
+  }
+  window.delStatus = id => { save('hg_statuses_v9', load('hg_statuses_v9', []).filter(s=>s.id!==id)); pushAudit('Deleted status '+id); toast('Status deleted'); refreshAll(); };
+  window.clearStatuses = () => { save('hg_statuses_v9', []); pushAudit('Cleared all statuses'); toast('Statuses cleared'); refreshAll(); };
+
+  function renderBans(){
+    const items = [
+      ...[...data.banned].map(h => ({ kind:'User Ban', target:h, un:()=>toggleBanUser(h) })),
+      ...[...data.muted].map(h => ({ kind:'User Mute', target:h, un:()=>toggleMuteUser(h) })),
+      ...[...data.bannedChannels].map(id => ({ kind:'Channel Ban', target:id, un:()=>toggleBanCh(id) })),
+      ...[...data.mutedChannels].map(id => ({ kind:'Channel Mute', target:id, un:()=>toggleMuteCh(id) }))
+    ];
+    $('bansList').innerHTML = items.map((it, i) => `
+      <div class="row">
+        <div class="row-main"><div class="row-title">${esc(it.target)}</div><div class="row-sub">${esc(it.kind)}</div></div>
+        <button class="btn ok sm" type="button" onclick="unbanIdx(${i})">Lift</button>
+      </div>`).join('') || '<div class="row-sub">No active bans or mutes.</div>';
+    window._banItems = items;
+  }
+  window.unbanIdx = i => { const it = (window._banItems||[])[i]; if(it) it.un(); };
+  window.banTarget = () => {
+    const raw = ($('targetHandleInput').value||'').trim().toLowerCase(); if(!raw) return;
+    if (raw.startsWith('channel:')) {
+      const id = raw.replace('channel:','').trim();
+      const s = new Set(load('hg_banned_channels', [])); s.add(id); save('hg_banned_channels', [...s]);
+      pushAudit('Banned channel '+id);
+    } else {
+      const h = normHandle(raw);
+      const s = new Set(load('hg_banned', [])); s.add(h); save('hg_banned', [...s]);
+      pushAudit('Banned '+h);
+    }
+    $('targetHandleInput').value = ''; toast('Banned'); refreshAll();
+  };
+  window.muteTarget = () => {
+    const raw = ($('targetHandleInput').value||'').trim().toLowerCase(); if(!raw) return;
+    if (raw.startsWith('channel:')) {
+      const id = raw.replace('channel:','').trim();
+      const s = new Set(load('hg_muted_channels', [])); s.add(id); save('hg_muted_channels', [...s]);
+      pushAudit('Muted channel '+id);
+    } else {
+      const h = normHandle(raw);
+      const s = new Set(load('hg_muted', [])); s.add(h); save('hg_muted', [...s]);
+      pushAudit('Muted '+h);
+    }
+    $('targetHandleInput').value = ''; toast('Muted'); refreshAll();
+  };
+
+  // Init
+  syncAuthGateUI();
+  if (sessionStorage.getItem(SESSION_KEY) === '1' && getStoredHash()){
+    $('adminAuthCard').style.display = 'none';
+    $('adminShell').style.display = 'flex';
+    refreshAll();
+  }
+</script>
+</body>
+</html>

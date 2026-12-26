@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>HustleGram v11</title>
+<style>
+  :root{
+    --bg:#090d16;--panel:#111726;--panel-2:#171f33;--panel-3:#1f2942;
+    --indigo:#5c66f0;--line:rgba(148,163,184,.16);--fg:#f1f5f9;--muted:#94a3b8;
+    --ok:#10b981;--err:#ef4444;--amber:#f59e0b;--cyan:#38bdf8;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;padding:0;min-height:100dvh;background:var(--bg);color:var(--fg);
+    font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  button,input,textarea{font-family:inherit}
+  .shell{max-width:560px;margin:0 auto;padding:calc(12px + var(--sat)) 12px calc(32px + var(--sab));display:flex;flex-direction:column;gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .head{display:flex;align-items:center;gap:10px}
+  .hg-box{width:44px;height:44px;border-radius:13px;background:linear-gradient(135deg,#4f46e5,#2563eb);display:grid;place-items:center;font-weight:900;color:#fff;flex:0 0 auto}
+  .title{font-weight:800;font-size:16px;line-height:1.15}
+  .sub{font-size:12px;color:var(--muted)}
+  .btn{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:9px 13px;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .btn.primary{background:var(--indigo);border-color:transparent;color:#fff}
+  .btn.sm{padding:6px 10px;font-size:12px;border-radius:9px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap}
+  .tab{background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer}
+  .tab.active{background:var(--indigo);border-color:transparent;color:#fff}
+  .pin{background:rgba(92,102,240,.14);border:1px solid rgba(92,102,240,.35);border-radius:12px;padding:9px 12px;font-size:12.5px}
+  .msg{padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
+  .msg-top{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted)}
+  .msg-author{color:var(--fg);font-weight:700}
+  .composer{display:flex;gap:8px}
+  .composer input{flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:12px;padding:10px 12px;outline:none}
+  .lock-screen{max-width:420px;margin:64px auto;text-align:center}
+  .badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--panel-3);color:var(--cyan)}
+</style>
+</head>
+<body>
+  <div class="card lock-screen" id="siteLockCard" style="display:none">
+    <div class="hg-box" style="margin:0 auto">HG</div>
+    <div class="title">HustleGram is Locked</div>
+    <div class="sub">The admin has temporarily paused access to this app.</div>
+    <a class="btn primary" href="admin.html">Admin Panel</a>
+  </div>
+
+  <div class="shell" id="appShell">
+    <header class="card">
+      <div class="head">
+        <div class="hg-box">HG</div>
+        <div style="flex:1;min-width:0">
+          <div class="title">HustleGram</div>
+          <div class="sub" id="userLine">Guest · Sign in below</div>
+        </div>
+        <a class="btn sm" href="admin.html">⚙ Admin</a>
+      </div>
+      <div class="pin" id="pinBanner">Welcome to HustleGram!</div>
+      <div class="tabs" id="navTabs">
+        <button class="tab active" data-tab="chat">💬 Group Chat</button>
+        <button class="tab" data-tab="dms">✉️ DMs</button>
+        <button class="tab" data-tab="channels">📡 Channels</button>
+        <button class="tab" data-tab="status">🟢 Status</button>
+        <button class="tab" data-tab="account">👤 Account</button>
+      </div>
+    </header>
+
+    <section class="card" id="tab-chat">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Group Chat</strong>
+        <span class="badge" id="chatStateBadge">Open</span>
+      </div>
+      <div id="chatFeed" style="display:flex;flex-direction:column;gap:8px;max-height:360px;overflow-y:auto"></div>
+      <div class="composer">
+        <input id="chatInput" placeholder="Write a message..." onkeydown="if(event.key==='Enter')sendChat()" />
+        <button class="btn primary" id="chatSendBtn" onclick="sendChat()">Send</button>
+      </div>
+    </section>
+
+    <section class="card" id="tab-dms" style="display:none">
+      <strong>Direct Messages</strong>
+      <div class="composer">
+        <input id="dmPeerInput" placeholder="@handle (e.g. @alex)" style="max-width:160px" />
+        <input id="dmTextInput" placeholder="Send a DM..." onkeydown="if(event.key==='Enter')sendDm()" />
+        <button class="btn primary" onclick="sendDm()">Send</button>
+      </div>
+      <div id="dmFeed" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <section class="card" id="tab-channels" style="display:none">
+      <strong>Channels</strong>
+      <div class="composer">
+        <input id="chNameInput" placeholder="New channel name" />
+        <button class="btn primary" onclick="createChannel()">Create</button>
+      </div>
+      <div id="chFeed" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <section class="card" id="tab-status" style="display:none">
+      <strong>Status Updates</strong>
+      <div class="composer">
+        <input id="statusInput" placeholder="Share a quick status..." onkeydown="if(event.key==='Enter')postStatus()" />
+        <button class="btn primary" onclick="postStatus()">Post</button>
+      </div>
+      <div id="statusFeed" style="display:flex;flex-direction:column;gap:8px"></div>
+    </section>
+
+    <section class="card" id="tab-account" style="display:none">
+      <strong>Local Profile</strong>
+      <div class="composer">
+        <input id="nameInput" placeholder="Display name" />
+        <input id="handleInput" placeholder="@handle" />
+        <button class="btn primary" onclick="saveProfile()">Save</button>
+      </div>
+      <div class="sub">Stored locally in this browser and synced with <code>admin.html</code> via <code>localStorage</code> and <code>BroadcastChannel</code>.</div>
+    </section>
+  </div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const load = (k, f) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? f; } catch { return f; } };
+  const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const normHandle = h => { h = (h||'').trim().toLowerCase(); if (!h) return '@member'; return h.startsWith('@') ? h : '@' + h; };
+  const BC = ('BroadcastChannel' in window) ? new BroadcastChannel('hg_control_center_v9') : null;
+  const emit = type => { if (BC) BC.postMessage({ type, at: Date.now() }); };
+
+  function getMe() {
+    return load('hg_session_user', { name: 'Member', handle: '@member' });
+  }
+  function isBanned(handle) {
+    return new Set(load('hg_banned', [])).has(handle);
+  }
+  function isMuted(handle) {
+    return new Set(load('hg_muted', [])).has(handle);
+  }
+
+  $('navTabs').addEventListener('click', e => {
+    const b = e.target.closest('.tab');
+    if (!b) return;
+    const tab = b.dataset.tab;
+    document.querySelectorAll('#navTabs .tab').forEach(x => x.classList.toggle('active', x === b));
+    ['chat','dms','channels','status','account'].forEach(t => {
+      $('tab-' + t).style.display = (t === tab) ? 'flex' : 'none';
+    });
+  });
+
+  function render() {
+    const locked = !!load('hg_site_locked', false);
+    $('siteLockCard').style.display = locked ? 'flex' : 'none';
+    $('appShell').style.display = locked ? 'none' : 'flex';
+    if (locked) return;
+
+    const me = getMe();
+    const banned = isBanned(me.handle);
+    const muted = isMuted(me.handle);
+    const chatLocked = !!load('hg_chat_locked', false);
+
+    $('userLine').textContent = `${me.name} (${me.handle})${banned ? ' · BANNED' : muted ? ' · MUTED' : ''}`;
+    $('pinBanner').textContent = load('hg_pin_notice', 'Welcome to HustleGram!');
+    $('nameInput').value = me.name;
+    $('handleInput').value = me.handle;
+
+    const canSend = !banned && !muted && !chatLocked;
+    $('chatStateBadge').textContent = banned ? 'Banned' : muted ? 'Muted' : chatLocked ? 'Locked' : 'Open';
+    $('chatInput').disabled = !canSend;
+    $('chatSendBtn').disabled = !canSend;
+
+    const msgs = load('hg_msgs', []);
+    $('chatFeed').innerHTML = msgs.map(m => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(m.author)} ${esc(m.handle)}</span><span>${esc(m.time || '')}</span></div>
+        <div>${esc(m.text || '')}</div>
+      </div>
+    `).join('') || '<div class="sub">No messages yet.</div>';
+
+    const dms = load('hg_dms_v9', {});
+    const peers = Object.keys(dms);
+    $('dmFeed').innerHTML = peers.map(peer => {
+      const arr = dms[peer] || [];
+      const last = arr[arr.length - 1];
+      return `<div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(peer)}</span><span>${arr.length} msgs</span></div>
+        <div>${esc(last?.text || '')}</div>
+      </div>`;
+    }).join('') || '<div class="sub">No DM threads yet.</div>';
+
+    const bannedChs = new Set(load('hg_banned_channels', []));
+    const chs = load('hg_chs_v9', []);
+    $('chFeed').innerHTML = chs.filter(c => !bannedChs.has(c.id)).map(c => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(c.name)}</span><span>@${esc(c.handle)}</span></div>
+        <div class="sub">Owner: ${esc(c.owner || '@member')}</div>
+      </div>
+    `).join('') || '<div class="sub">No channels yet.</div>';
+
+    const stats = load('hg_statuses_v9', []);
+    $('statusFeed').innerHTML = stats.map(s => `
+      <div class="msg">
+        <div class="msg-top"><span class="msg-author">${esc(s.name)} ${esc(s.handle)}</span><span>${esc(s.time || '')}</span></div>
+        <div>${esc(s.caption || '')}</div>
+      </div>
+    `).join('') || '<div class="sub">No status updates yet.</div>';
+  }
+
+  function sendChat() {
+    const me = getMe();
+    if (isBanned(me.handle) || isMuted(me.handle) || load('hg_chat_locked', false)) return;
+    const text = ($('chatInput').value || '').trim();
+    if (!text) return;
+    const msgs = load('hg_msgs', []);
+    msgs.push({ id: String(Date.now()), author: me.name, handle: me.handle, text, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+    save('hg_msgs', msgs);
+    $('chatInput').value = '';
+    emit('chat_update');
+    render();
+  }
+
+  function sendDm() {
+    const me = getMe();
+    if (isBanned(me.handle)) return;
+    const peer = normHandle($('dmPeerInput').value);
+    const text = ($('dmTextInput').value || '').trim();
+    if (!text) return;
+    const dms = load('hg_dms_v9', {});
+    dms[peer] = dms[peer] || [];
+    dms[peer].push({ from: me.handle, text, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+    save('hg_dms_v9', dms);
+    $('dmTextInput').value = '';
+    emit('dm_update');
+    render();
+  }
+
+  function createChannel() {
+    const me = getMe();
+    if (isBanned(me.handle)) return;
+    const name = ($('chNameInput').value || '').trim();
+    if (!name) return;
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 16) || 'channel';
+    const chs = load('hg_chs_v9', []);
+    chs.push({ id: 'ch_' + Date.now(), name, handle: slug, owner: me.handle, subscribers: 1 });
+    save('hg_chs_v9', chs);
+    $('chNameInput').value = '';
+    emit('channels_update');
+    render();
+  }
+
+  function postStatus() {
+    const me = getMe();
+    if (isBanned(me.handle)) return;
+    const caption = ($('statusInput').value || '').trim();
+    if (!caption) return;
+    const stats = load('hg_statuses_v9', []);
+    stats.unshift({ id: 'st_' + Date.now(), name: me.name, handle: me.handle, type: 'text', caption, time: new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) });
+    save('hg_statuses_v9', stats);
+    $('statusInput').value = '';
+    emit('status_update');
+    render();
+  }
+
+  function saveProfile() {
+    const name = ($('nameInput').value || '').trim() || 'Member';
+    const handle = normHandle($('handleInput').value);
+    const me = { name, handle };
+    save('hg_session_user', me);
+    const accs = load('hg_accounts', []);
+    if (!accs.some(a => a.handle === handle)) {
+      accs.push({ name, handle, email: `${handle.slice(1)}@local.hg` });
+      save('hg_accounts', accs);
+    }
+    emit('user_update');
+    render();
+  }
+
+  if (BC) BC.onmessage = render;
+  window.addEventListener('storage', render);
+  render();
+</script>
+</body>
+</html>
